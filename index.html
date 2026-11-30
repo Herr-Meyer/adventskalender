@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adventskalender 8d</title>
+<style>
+/* =========================================================
+   Adventskalender 8d – eine Datei, offline nutzbar.
+   Inhalte (Spiele + Überraschungen) stehen unten im <script>
+   im Block "TÜREN". Lehrkraft-Modus: Umschalt + L
+   ========================================================= */
+:root{
+  --night:#2b1d1a; --night2:#3b2621;
+  --cream:#f6ecd9; --paper:#efdfc2; --ink:#3a2a22; --muted:#7a6352;
+  --rust:#b5543c; --sage:#7f9a7a; --mustard:#d9a441; --berry:#8e3b46; --pine:#3f5e4c;
+  --glow:#ffd98a; --ok:#5f8f5a; --bad:#b5543c;
+  --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+  color:var(--cream);
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(255,200,120,.22), transparent 60%),
+    radial-gradient(ellipse at 10% 110%, rgba(181,84,60,.25), transparent 55%),
+    linear-gradient(180deg,var(--night2),var(--night));
+  min-height:100vh; overflow-x:hidden;
+}
+/* Lichterkette */
+.lights{position:relative;height:46px;margin:0 auto;max-width:1200px}
+.lights svg{position:absolute;inset:0;width:100%;height:46px}
+.bulb{position:absolute;top:0;width:12px;height:18px;border-radius:50% 50% 45% 45%;
+  transform:translateX(-50%);animation:twinkle 3.2s ease-in-out infinite}
+.bulb::before{content:"";position:absolute;top:-5px;left:3px;width:6px;height:6px;background:#4a3a30;border-radius:2px}
+@keyframes twinkle{0%,100%{opacity:1;filter:brightness(1.1)}50%{opacity:.55;filter:brightness(.8)}}
+
+header{text-align:center;padding:4px 16px 8px}
+h1{font-weight:normal;font-size:clamp(28px,4.4vw,52px);margin:4px 0 2px;letter-spacing:.5px;
+  text-shadow:0 0 18px rgba(255,217,138,.35)}
+.sub{color:#e5cfae;font-style:italic;font-size:clamp(14px,1.6vw,18px)}
+.today{display:inline-block;margin-top:8px;padding:4px 14px;border-radius:99px;background:rgba(255,217,138,.12);
+  border:1px dashed rgba(255,217,138,.45);font-size:15px}
+
+/* Raster */
+.grid{max-width:1200px;margin:14px auto 40px;padding:0 16px;display:grid;gap:14px;
+  grid-template-columns:repeat(6,1fr)}
+@media (max-width:900px){.grid{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:560px){.grid{grid-template-columns:repeat(3,1fr);gap:10px}}
+
+.door{position:relative;aspect-ratio:1/1.08;border:0;padding:0;cursor:pointer;border-radius:var(--radius);
+  font:inherit;color:var(--ink);perspective:900px;background:transparent}
+.door .face,.door .inside{position:absolute;inset:0;border-radius:var(--radius);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;padding:8px}
+.door .inside{background:var(--cream);box-shadow:inset 0 0 0 3px rgba(0,0,0,.06), inset 0 6px 18px rgba(0,0,0,.12);}
+.door .face{
+  background-color:var(--c);
+  background-image:
+    radial-gradient(rgba(255,255,255,.10) 1px, transparent 1.4px),
+    linear-gradient(160deg,rgba(255,255,255,.18),rgba(0,0,0,.08));
+  background-size:9px 9px,100% 100%;
+  box-shadow:0 6px 0 rgba(0,0,0,.25), 0 10px 22px rgba(0,0,0,.35);
+  transform-origin:left center; transition:transform .9s cubic-bezier(.2,.7,.2,1), box-shadow .3s;
+  z-index:2; color:var(--cream); backface-visibility:hidden; -webkit-backface-visibility:hidden;
+}
+.door .face::after{content:"";position:absolute;inset:7px;border-radius:11px;border:2px dashed rgba(255,244,220,.55);pointer-events:none}
+.door .num{font-size:clamp(30px,4.2vw,54px);line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.door .who{font-size:clamp(12px,1.35vw,16px);margin-top:6px;opacity:.95}
+.door .when{font-size:clamp(10px,1.05vw,13px);opacity:.8;font-style:italic}
+.door .lock{position:absolute;top:10px;right:12px;font-size:14px;opacity:.85}
+.door.locked .face{filter:saturate(.55) brightness(.82);cursor:not-allowed}
+.door.ready .face{animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{box-shadow:0 6px 0 rgba(0,0,0,.25),0 10px 22px rgba(0,0,0,.35)}
+  50%{box-shadow:0 6px 0 rgba(0,0,0,.25),0 0 26px rgba(255,217,138,.55)}}
+.door:not(.locked):hover .face{transform:rotateY(-8deg)}
+.door.open .face{transform:rotateY(-105deg);box-shadow:none}
+.door.open:hover .face{transform:rotateY(-105deg)}
+.door .inside .icon{font-size:clamp(26px,3.6vw,40px)}
+.door .inside .gift{font-size:clamp(11px,1.2vw,14px);margin-top:4px;line-height:1.25}
+.door .inside .small{font-size:11px;color:var(--muted);margin-top:4px}
+.door:focus-visible{outline:3px solid var(--glow);outline-offset:3px}
+
+/* Schneeflocken */
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.flake{position:absolute;top:-10px;color:#fff;opacity:.7;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) translateX(30px)}}
+@media (prefers-reduced-motion:reduce){.flake,.bulb,.door.ready .face{animation:none}.door .face{transition:none}}
+main,header,.lights,footer{position:relative;z-index:1}
+
+/* Dialog */
+.overlay{position:fixed;inset:0;background:rgba(20,12,10,.72);backdrop-filter:blur(3px);display:none;
+  align-items:center;justify-content:center;z-index:10;padding:16px}
+.overlay.show{display:flex}
+.card{background:var(--paper);color:var(--ink);width:min(760px,100%);max-height:92vh;overflow:auto;border-radius:22px;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);position:relative;
+  background-image:radial-gradient(rgba(122,99,82,.08) 1px,transparent 1.4px);background-size:8px 8px}
+.card::before{content:"";position:absolute;inset:10px;border:2px dashed rgba(122,99,82,.35);border-radius:16px;pointer-events:none}
+.card-head{display:flex;align-items:center;gap:12px;padding:22px 28px 6px}
+.badge{background:var(--rust);color:var(--cream);border-radius:12px;padding:6px 12px;font-size:22px}
+.card-head h2{margin:0;font-weight:normal;font-size:clamp(20px,2.6vw,28px)}
+.card-head .meta{font-size:14px;color:var(--muted)}
+.close{margin-left:auto;background:none;border:0;font-size:26px;cursor:pointer;color:var(--muted);padding:4px 8px;position:relative;z-index:2}
+.card-body{padding:8px 28px 26px;font-size:clamp(17px,2vw,21px)}
+.timer{height:8px;background:rgba(122,99,82,.18);border-radius:99px;margin:4px 28px 0;overflow:hidden}
+.timer i{display:block;height:100%;background:linear-gradient(90deg,var(--mustard),var(--rust));width:100%;transition:width 1s linear}
+.task{font-style:italic;color:var(--muted);margin:6px 0 14px}
+.text{background:var(--cream);border-radius:12px;padding:12px 16px;margin:0 0 14px;line-height:1.5;border-left:5px solid var(--sage)}
+.q{margin:14px 0 6px}
+.opts{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font:inherit;font-size:clamp(16px,1.9vw,20px);border:0;border-radius:12px;padding:10px 16px;cursor:pointer;
+  background:var(--cream);color:var(--ink);box-shadow:0 3px 0 rgba(58,42,34,.25);transition:transform .1s,background .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(58,42,34,.25)}
+.btn.sel{background:var(--mustard);color:#2b1d1a}
+.btn.right{background:var(--ok);color:#fff}
+.btn.wrong{background:var(--bad);color:#fff;animation:shake .35s}
+.btn.main{background:var(--pine);color:var(--cream)}
+.btn.ghost{background:transparent;box-shadow:none;text-decoration:underline;color:var(--muted)}
+.btn[disabled]{opacity:.55;cursor:default}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.hint{font-size:16px;color:var(--muted);min-height:1.3em}
+.sortitem{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;padding:8px 10px;background:rgba(246,236,217,.7);border-radius:12px}
+.sortitem b{min-width:9ch;font-weight:normal}
+.sortitem .btn{padding:6px 12px;font-size:16px}
+.built{min-height:54px;background:var(--cream);border-radius:12px;padding:10px 14px;margin:8px 0;border:2px dashed rgba(122,99,82,.35)}
+.oralcard{background:var(--cream);border-radius:16px;padding:18px 20px;text-align:center;font-size:clamp(22px,3vw,32px);margin:8px 0}
+.oralcard small{display:block;font-size:16px;color:var(--muted);margin-top:8px}
+.big-timer{font-size:40px;text-align:center;color:var(--rust);margin:6px 0}
+
+/* Überraschung */
+.reveal{text-align:center;padding:10px 0 4px}
+.reveal .env{font-size:72px;animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.2) rotate(-20deg);opacity:0}100%{transform:none;opacity:1}}
+.voucher{margin:10px auto 4px;max-width:460px;background:var(--cream);border-radius:14px;padding:18px 20px;
+  border:3px dashed var(--rust);font-size:clamp(20px,2.6vw,28px);box-shadow:0 6px 16px rgba(0,0,0,.12)}
+.voucher small{display:block;font-size:15px;color:var(--muted);margin-top:6px}
+.after{font-size:16px;color:var(--muted);margin-top:10px}
+.spark{position:fixed;z-index:20;pointer-events:none;font-size:22px;animation:spark 1.4s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy)) rotate(200deg);opacity:0}}
+
+footer{text-align:center;color:#c9b08d;font-size:13px;padding:0 16px 24px}
+.teacher-bar{display:none;max-width:1200px;margin:0 auto;padding:8px 16px;text-align:center}
+body.teacher .teacher-bar{display:block}
+.teacher-bar span{background:var(--mustard);color:#2b1d1a;border-radius:99px;padding:4px 12px;font-size:14px;margin-right:8px}
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+
+<div class="lights" id="lights" aria-hidden="true"></div>
+<header>
+  <h1>🕯️ Adventskalender der 8d</h1>
+  <div class="sub">Jeden Tag ein kleines Deutsch-Rätsel. Wer es löst, öffnet die Tür.</div>
+  <div class="today" id="today"></div>
+</header>
+
+<div class="teacher-bar">
+  <span>Lehrkraft-Modus: alle Türen offen</span>
+  <button class="btn" id="resetAll">Alles zurücksetzen</button>
+  <button class="btn ghost" id="leaveTeacher">Modus beenden</button>
+</div>
+
+<main><div class="grid" id="grid"></div></main>
+<footer>Fortschritt wird in diesem Browser gespeichert · Lehrkraft-Modus: Umschalt + L</footer>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+  <div class="card">
+    <div class="card-head">
+      <div class="badge" id="dlgNum">1</div>
+      <div><h2 id="dlgTitle">Titel</h2><div class="meta" id="dlgMeta"></div></div>
+      <button class="close" id="dlgClose" aria-label="Schließen">✕</button>
+    </div>
+    <div class="timer" id="timerBar"><i></i></div>
+    <div class="card-body" id="dlgBody"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   TÜREN – hier lassen sich alle Inhalte ändern.
+   typ: "choice" (Fragen mit Antwortknöpfen), "pick" (alle richtigen antippen),
+        "sort" (Wörter Kategorien zuordnen), "order" (Satz bauen), "oral" (mündlich, mit Timer)
+   ========================================================= */
+const JAHR = 2026, MONAT = 12;          // Dezember 2026
+const SPIELZEIT = 150;                  // Sekunden für die Zeitleiste (nur Orientierung, kein Abbruch)
+
+const TUEREN = [
+ {nr:1, tag:1, wer:"Lukas G.", bezug:"SPR · Rechtschreibung", titel:"Fehlerjagd", typ:"pick",
+  runden:[{frage:"Zwei Wörter sind falsch geschrieben. Tippe sie an!",
+    items:[["Schneeman",1],["Kerze",0],["Plätzchen",0],["Geschenck",1],["Tannenbaum",0],["Schlitten",0]],
+    danach:"Richtig heißt es: Schneemann und Geschenk."}],
+  gutschein:"Hausaufgaben-Joker", icon:"📝"},
+
+ {nr:2, tag:2, wer:"Assia", bezug:"LE · Textverständnis", titel:"30-Sekunden-Lesen", typ:"choice",
+  text:"Am 6. Dezember stellen viele Kinder in Deutschland ihre Stiefel vor die Tür. Am Morgen finden sie darin Süßigkeiten, Nüsse oder Mandarinen. Der Brauch erinnert an den Bischof Nikolaus, der armen Menschen geholfen hat.",
+  aufgabe:"Lies den Text leise (30 Sekunden). Dann: Stimmt das?",
+  fragen:[["Die Kinder stellen ihre Stiefel am 24. Dezember vor die Tür.",["Ja","Nein"],1],
+          ["In den Stiefeln können Mandarinen sein.",["Ja","Nein"],0],
+          ["Nikolaus hat armen Menschen geholfen.",["Ja","Nein"],0]],
+  gutschein:"Sitzplatz 1 Tag frei wählen", icon:"🪑"},
+
+ {nr:3, tag:3, wer:"Deniz", bezug:"SPR · Wortarten", titel:"Wortarten-Sortierer", typ:"sort",
+  kategorien:["Nomen","Verb","Adjektiv"],
+  items:[["Kerze",0],["backen",1],["warm",2],["Mütze",0],["leuchten",1],["gemütlich",2],["singen",1],["kalt",2]],
+  gutschein:"Musikwunsch in der Arbeitsphase", icon:"🎵"},
+
+ {nr:4, tag:4, wer:"Matilda", bezug:"SPR · Wortbildung", titel:"Schnee-Kette", typ:"pick",
+  runden:[{frage:"Welche zusammengesetzten Nomen gibt es wirklich? Tippe alle 4 an.",
+    items:[["Schneeflocke",1],["Schneebrot",0],["Schneemann",1],["Schneeball",1],["Schneelöffel",0],["Schneesturm",1]]}],
+  gutschein:"3 Fragen an die Lehrkraft", icon:"❓"},
+
+ {nr:5, tag:4, wer:"Melvin", bezug:"SZ · Erklären", titel:"Tabu light", typ:"oral",
+  aufgabe:"Erkläre der Klasse den Begriff, ohne die verbotenen Wörter zu sagen. Die Klasse rät.",
+  karten:[["Weihnachtsmarkt","verboten: Weihnachten · Markt · Stand · Glühwein"],
+          ["Schneemann","verboten: Schnee · Mann · Karotte · Winter"],
+          ["Geschenk","verboten: Paket · schenken · Geburtstag · Weihnachten"]],
+  gutschein:"5 Minuten Klassenspiel – du suchst es aus", icon:"🎲"},
+
+ {nr:6, tag:7, wer:"Matvii", bezug:"SPR · Satzbau", titel:"Satzpuzzle", typ:"order",
+  saetze:[{woerter:["backen","Am","Plätzchen.","wir","Wochenende"],
+           loesungen:["Am Wochenende backen wir Plätzchen.","Wir backen am Wochenende Plätzchen."]},
+          {woerter:["einen","strickt","Schal.","Oma","Meine"],
+           loesungen:["Meine Oma strickt einen Schal.","Einen Schal strickt meine Oma."]}],
+  gutschein:"3 Fragen an die Lehrkraft", icon:"❓"},
+
+ {nr:7, tag:8, wer:"Marina", bezug:"SPR · Groß- und Kleinschreibung", titel:"Groß-Klick", typ:"pick",
+  runden:[{frage:"Welche Wörter müssen großgeschrieben werden? Tippe sie an.",
+    items:[["im",1],["winter",1],["trinken",0],["wir",0],["abends",0],["heißen",0],["kakao",1],["am",0],["warmen",0],["ofen.",1]],
+    danach:"Im Winter trinken wir abends heißen Kakao am warmen Ofen."}],
+  gutschein:"Sitzplatz 1 Tag frei wählen", icon:"🪑"},
+
+ {nr:8, tag:8, wer:"Almir", bezug:"SCH · Bewerbung, formelle Sprache", titel:"Bewerbungs-Lückentext", typ:"choice",
+  aufgabe:"Was gehört in eine Bewerbung? Wähle jeweils die passende Lücke.",
+  fragen:[["Anrede: „______ Damen und Herren,“",["Hallo liebe","Sehr geehrte","Hey"],1],
+          ["Betreff: „______“",["Ich will ein Praktikum","Bewerbung um einen Praktikumsplatz als Kfz-Mechatroniker","Moin, ich bin's"],1],
+          ["Schluss: „______, Almir“",["Tschüss","LG","Mit freundlichen Grüßen"],2]],
+  gutschein:"Hausaufgaben-Joker", icon:"📝"},
+
+ {nr:9, tag:9, wer:"Finley", bezug:"SPR · Zeitformen", titel:"Zeitmaschine", typ:"choice",
+  aufgabe:"Setze die Sätze ins Präteritum.",
+  fragen:[["Wir backen Plätzchen. → Wir ___ Plätzchen.",["backten","gebacken","backen"],0],
+          ["Es schneit. → Es ___.",["geschneit","schneite","schneit"],1],
+          ["Ich gehe zum Markt. → Ich ___ zum Markt.",["gingte","gegangen","ging"],2],
+          ["Sie singt ein Lied. → Sie ___ ein Lied.",["sang","singte","gesungen"],0]],
+  gutschein:"Musikwunsch in der Arbeitsphase", icon:"🎵"},
+
+ {nr:10, tag:10, wer:"Sima", bezug:"LE · Sachtexte, Informationen entnehmen", titel:"Flyer-Check", typ:"choice",
+  text:"🎄 <b>Weihnachtsmarkt am Rathausplatz</b><br>1. bis 23. Dezember · täglich 14 bis 21 Uhr<br>Eintritt frei · Kinderpunsch 2,50 € · Waffeln 3 €<br>Samstags um 17 Uhr: Auftritt des Schulchors",
+  aufgabe:"Finde die Informationen im Flyer.",
+  fragen:[["Wo ist der Weihnachtsmarkt?",["Am Bahnhof","Am Rathausplatz","In der Schule"],1],
+          ["Wann öffnet er?",["Um 14 Uhr","Um 17 Uhr","Um 21 Uhr"],0],
+          ["Was kostet ein Kinderpunsch?",["3 €","Nichts","2,50 €"],2]],
+  gutschein:"5 Minuten Klassenspiel – du suchst es aus", icon:"🎲"},
+
+ {nr:11, tag:10, wer:"Fabio", bezug:"SPR · Wortschatz, Synonyme", titel:"Synonym-Blitz", typ:"pick",
+  runden:[{frage:"Welche 2 Wörter können „sagen“ ersetzen?",items:[["erzählen",1],["laufen",0],["berichten",1],["kochen",0]]},
+          {frage:"Welche 2 Wörter können „gehen“ ersetzen?",items:[["schlafen",0],["schlendern",1],["lesen",0],["spazieren",1]]},
+          {frage:"Welche 2 Wörter können „schön“ ersetzen?",items:[["hübsch",1],["laut",0],["herrlich",1],["nass",0]]}],
+  gutschein:"Hausaufgaben-Joker", icon:"📝"},
+
+ {nr:12, tag:11, wer:"Lukas B.", bezug:"SPR · das / dass", titel:"das oder dass?", typ:"choice",
+  aufgabe:"Welches Wort passt?",
+  fragen:[["Ich hoffe, ___ es bald schneit.",["das","dass"],1],
+          ["Das Geschenk, ___ du mir gegeben hast, ist toll.",["das","dass"],0],
+          ["___ ist mein Lieblingslied.",["Das","Dass"],0],
+          ["Weißt du, ___ wir morgen Plätzchen backen?",["das","dass"],1],
+          ["Ich mag das Plätzchen, ___ nach Zimt riecht.",["das","dass"],0]],
+  gutschein:"Sitzplatz 1 Tag frei wählen", icon:"🪑"},
+
+ {nr:13, tag:14, wer:"Melvin", bezug:"LE · literarische Texte (Gedicht)", titel:"Reim-Rettung", typ:"choice",
+  aufgabe:"Im Wintergedicht fehlen die Reimwörter. Rette sie!",
+  fragen:[["Draußen fällt ganz leis’ der Schnee, / bald gefriert der kleine ___.",["Teich","See","Bach"],1],
+          ["Die Kerze brennt so hell und warm, / ich nehm’ die Katze auf den ___.",["Arm","Schoß","Stuhl"],0],
+          ["Draußen ist es kalt und nass, / drinnen haben wir viel ___.",["Freude","Glück","Spaß"],2]],
+  gutschein:"3 Fragen an die Lehrkraft", icon:"❓"},
+
+ {nr:14, tag:14, wer:"Assia", bezug:"SPR · Nachschlagen, Fremdwörter", titel:"Wörterbuch-Sprint", typ:"choice",
+  aufgabe:"Schlag das Wort im Wörterbuch oder online nach (90 Sekunden). Was bedeutet es?",
+  fragen:[["Tradition",["ein Brauch, der lange weitergegeben wird","ein schnelles Auto","ein Musikinstrument"],0],
+          ["Dekoration",["eine Krankheit","Schmuck, der etwas verschönert","ein Kochrezept"],1]],
+  gutschein:"Musikwunsch in der Arbeitsphase", icon:"🎵"},
+
+ {nr:15, tag:15, wer:"Finley", bezug:"SZ · Argumentieren", titel:"30-Sekunden-Meinung", typ:"oral", sekunden:30,
+  aufgabe:"Sag in 30 Sekunden deine Meinung. Nutze die drei Bausteine.",
+  karten:[["„Sollte es mehr Ferien geben?“","1. Ich finde, dass … (These)  ·  2. weil … (Begründung)  ·  3. Zum Beispiel … (Beispiel)"]],
+  gutschein:"Sitzplatz 1 Tag frei wählen", icon:"🪑"},
+
+ {nr:16, tag:16, wer:"Deniz", bezug:"SPR · Zeichensetzung", titel:"Komma-Klick", typ:"choice",
+  aufgabe:"Welcher Satz hat die Kommas richtig?",
+  fragen:[["Aufzählung",["Wir brauchen Mehl, Zucker, Butter und Eier.","Wir brauchen, Mehl Zucker Butter und Eier.","Wir brauchen Mehl Zucker, Butter, und Eier."],0],
+          ["dass-Satz",["Ich glaube dass, es heute schneit.","Ich glaube, dass es heute schneit.","Ich glaube dass es, heute schneit."],1],
+          ["weil-Satz",["Ich esse, gern Plätzchen weil sie süß sind.","Ich esse gern Plätzchen weil, sie süß sind.","Ich esse gern Plätzchen, weil sie süß sind."],2],
+          ["Aufzählung",["Es gibt Mützen Schals, und Handschuhe.","Es gibt Mützen, Schals und Handschuhe.","Es gibt, Mützen, Schals, und Handschuhe."],1]],
+  gutschein:"Hausaufgaben-Joker", icon:"📝"},
+
+ {nr:17, tag:16, wer:"Marina", bezug:"LE · Medien (Werbung)", titel:"Werbe-Detektiv", typ:"choice",
+  text:"🧦 <b>WinterWarm-Socken!</b><br>So kuschelig wie ein Kaminfeuer.<br>Jetzt 2 Paar zum Preis von 1 – <b>nur bis Sonntag!</b>",
+  aufgabe:"Schau dir die Anzeige an.",
+  fragen:[["Was will die Anzeige?",["Dass man Socken kauft","Dass man Feuer macht","Dass man Sport treibt"],0],
+          ["Für wen ist sie gedacht?",["Für Fußballvereine","Für Leute mit kalten Füßen","Für Haustiere"],1],
+          ["Welcher Trick soll schnell zum Kaufen bringen?",["Die Farbe","Das Wort „kuschelig“","„Nur bis Sonntag“"],2]],
+  gutschein:"5 Minuten Klassenspiel – du suchst es aus", icon:"🎲"},
+
+ {nr:18, tag:17, wer:"Matvii", bezug:"SPR · Rechtschreibung (Doppelkonsonanten, tz)", titel:"Doppelt oder nicht?", typ:"choice",
+  aufgabe:"Welche Buchstaben fehlen?",
+  fragen:[["Schli__en",["t","tt"],1],["Plä__chen",["z","tz"],1],["Mü__e",["tz","z"],0],["Sto__en (Weihnachtsgebäck)",["l","ll"],1]],
+  gutschein:"Musikwunsch in der Arbeitsphase", icon:"🎵"},
+
+ {nr:19, tag:18, wer:"Lukas G.", bezug:"SCH · Formulare, Steckbrief", titel:"Steckbrief-Speedrun", typ:"oral", sekunden:120,
+  aufgabe:"Schreib in 2 Minuten an die Tafel:",
+  karten:[["Mein Wunschberuf","Beruf · 2 Aufgaben in diesem Beruf · 1 Stärke, die ich dafür mitbringe"]],
+  gutschein:"5 Minuten Klassenspiel – du suchst es aus", icon:"🎲"},
+
+ {nr:20, tag:18, wer:"Sima", bezug:"SPR · Redewendungen", titel:"Emoji-Rätsel", typ:"choice",
+  aufgabe:"Welche Redewendung ist gemeint und was bedeutet sie?",
+  fragen:[["🐷 haben",["Schwein haben = Glück haben","Schwein haben = Hunger haben","Schwein haben = schmutzig sein"],0],
+          ["🍅 auf den 👀 haben",["= sehr müde sein","Tomaten auf den Augen haben = etwas nicht sehen","= rot werden"],1],
+          ["Da steppt der 🐻!",["Da ist es gefährlich","Da ist es kalt","Da steppt der Bär = da ist viel los"],2]],
+  gutschein:"Hausaufgaben-Joker", icon:"📝"},
+
+ {nr:21, tag:21, wer:"Matilda", bezug:"LE · Textsorten", titel:"Textsorten-Detektiv", typ:"sort",
+  kategorien:["Märchen","Bericht","Anzeige","Brief"],
+  items:[["„Es war einmal ein armer Holzfäller …“",0],["„Am Montag kam es auf der B9 zu einem Unfall …“",1],
+         ["„Verkaufe Fahrrad, 26 Zoll, kaum benutzt …“",2],["„Liebe Oma, vielen Dank für dein Paket …“",3]],
+  gutschein:"Sitzplatz 1 Tag frei wählen", icon:"🪑"},
+
+ {nr:22, tag:21, wer:"Almir", bezug:"SZ · deutlich sprechen", titel:"Zungenbrecher-Challenge", typ:"oral",
+  aufgabe:"Sprich beide Zungenbrecher fehlerfrei. Du hast drei Versuche.",
+  karten:[["Fischers Fritz fischt frische Fische, frische Fische fischt Fischers Fritz.",""],
+          ["Blaukraut bleibt Blaukraut und Brautkleid bleibt Brautkleid.",""]],
+  gutschein:"3 Fragen an die Lehrkraft", icon:"❓"},
+
+ {nr:23, tag:22, wer:"Fabio", bezug:"SPR · Wortfamilien", titel:"Wortfamilien-Baum", typ:"pick",
+  runden:[{frage:"Tippe die 5 Wörter an, die zur Wortfamilie „fahren“ gehören.",
+    items:[["Fahrrad",1],["Farbe",0],["Fahrer",1],["Abfahrt",1],["Fahne",0],["Fahrkarte",1],["Faden",0],["Fähre",1]]}],
+  gutschein:"5 Minuten Klassenspiel – du suchst es aus", icon:"🎲"},
+
+ {nr:24, tag:22, wer:"Lukas B.", bezug:"SCH · Brief, Gruß", titel:"Weihnachtsgruß", typ:"choice",
+  aufgabe:"Bau einen Weihnachtsgruß an die Klasse und lies ihn danach laut vor.",
+  fragen:[["Anrede",["Sehr geehrte Damen und Herren,","Liebe 8d,","Ey ihr,"],1],
+          ["Mitte",["Ich wünsche euch frohe Weihnachten und erholsame Ferien!","Weihnachten ist am 24.","Ferien."],0],
+          ["Schluss",["Hochachtungsvoll","Ende.","Viele Grüße, euer Lukas"],2]],
+  gutschein:"Finale für alle: Wunsch-Playlist der 8d und 15 Minuten Klassenspiel nach den Ferien", icon:"🎶", finale:true}
+];
+
+/* Alternative, die hinter jeder Tür frei gewählt werden kann */
+const ALTERNATIVE = {gutschein:"Eine Mini-Süßigkeit", icon:"🍬"};
+
+/* Farben der Türen (wechseln sich ab) */
+const FARBEN = ["#b5543c","#7f9a7a","#d9a441","#8e3b46","#3f5e4c","#a86b4a"];
+/* Anordnung im Raster (gemischt wie bei einem echten Kalender) */
+const ANORDNUNG = [7,18,2,13,22,5,11,1,16,9,24,20,3,14,8,19,6,12,23,10,15,4,21,17];
+const WOCHENTAG = ["So","Mo","Di","Mi","Do","Fr","Sa"];
+
+/* ---------- Speicher (sicher, falls blockiert) ---------- */
+const KEY="adventskalender-8d-2026";
+let offen = {}, wahl = {};
+try{ offen = JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ offen={}; }
+try{ wahl = JSON.parse(localStorage.getItem(KEY+"-wahl")||"{}")||{}; }catch(e){ wahl={}; }
+function speichern(){ try{ localStorage.setItem(KEY, JSON.stringify(offen)); localStorage.setItem(KEY+"-wahl", JSON.stringify(wahl)); }catch(e){} }
+/* gewählter Gutschein einer Tür (oder null, solange noch nicht gewählt) */
+function gewaehlt(t){ if(t.finale) return t; return wahl[t.nr]==="alt" ? ALTERNATIVE : wahl[t.nr]==="haupt" ? t : null; }
+
+let lehrer=false;
+const heute=new Date();
+function datum(t){ return new Date(JAHR, MONAT-1, t); }
+function frei(t){ return lehrer || heute >= datum(t); }
+function datumText(t){ const d=datum(t); return WOCHENTAG[d.getDay()]+", "+t+".12."; }
+
+document.getElementById("today").textContent =
+  "Heute: " + heute.toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"});
+
+/* ---------- Deko ---------- */
+(function deko(){
+  const l=document.getElementById("lights"), cols=["#ffd98a","#f28c6b","#9fd3a6","#ffe9b8","#e9a3b0"];
+  const n=window.innerWidth<600?10:22;
+  l.innerHTML='<svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M0,2 Q12.5,9 25,2 T50,2 T75,2 T100,2" fill="none" stroke="#5a4637" stroke-width=".5"/></svg>';
+  for(let i=0;i<n;i++){
+    const x=(i+.5)/n, y=2+3.5*Math.abs(Math.sin(x*Math.PI*4));
+    const b=document.createElement("span"); b.className="bulb";
+    b.style.left=(x*100)+"%"; b.style.top=(y*3.2)+"px";
+    const c=cols[i%cols.length]; b.style.background=c; b.style.boxShadow="0 0 12px 3px "+c;
+    b.style.animationDelay=(i*.37%3)+"s"; l.appendChild(b);
+  }
+  const s=document.getElementById("snow");
+  for(let i=0;i<38;i++){
+    const f=document.createElement("span"); f.className="flake"; f.textContent=i%3?"•":"❄";
+    f.style.left=Math.random()*100+"%"; f.style.fontSize=(6+Math.random()*12)+"px";
+    f.style.animationDuration=(9+Math.random()*12)+"s"; f.style.animationDelay=(-Math.random()*20)+"s";
+    f.style.opacity=.25+Math.random()*.5; s.appendChild(f);
+  }
+})();
+
+/* ---------- Raster ---------- */
+function zeichne(){
+  const g=document.getElementById("grid"); g.innerHTML="";
+  ANORDNUNG.forEach((nr,i)=>{
+    const t=TUEREN.find(x=>x.nr===nr);
+    const ist=!!offen[nr], ok=frei(t.tag);
+    const b=document.createElement("button");
+    b.className="door"+(ist?" open":"")+(!ok&&!ist?" locked":"")+(ok&&!ist?" ready":"");
+    b.style.setProperty("--c",FARBEN[i%FARBEN.length]);
+    b.setAttribute("aria-label","Tür "+nr+", "+t.wer+", "+datumText(t.tag)+(ist?", geöffnet":ok?"":", noch geschlossen"));
+    const gw=gewaehlt(t);
+    b.innerHTML=
+      '<div class="inside"><div class="icon">'+(gw?gw.icon:t.icon+'/'+ALTERNATIVE.icon)+'</div><div class="gift">'+(gw?gw.gutschein:t.gutschein+' oder '+ALTERNATIVE.gutschein)+'</div><div class="small">Tür '+nr+' · '+t.wer+'</div></div>'+
+      '<div class="face">'+(ok?'':'<span class="lock">🔒</span>')+
+      '<div class="num">'+nr+'</div><div class="who">'+t.wer+'</div><div class="when">'+datumText(t.tag)+'</div></div>';
+    b.onclick=()=>{ if(ist) zeigeUeberraschung(t,false); else if(ok) starteSpiel(t); else wackeln(b); };
+    g.appendChild(b);
+  });
+}
+function wackeln(el){ el.animate([{transform:"rotate(0)"},{transform:"rotate(-3deg)"},{transform:"rotate(3deg)"},{transform:"rotate(0)"}],{duration:350}); }
+
+/* ---------- Dialog ---------- */
+const ov=document.getElementById("overlay"), body=document.getElementById("dlgBody");
+let timerId=null;
+function oeffneDialog(t){
+  document.getElementById("dlgNum").textContent=t.nr;
+  document.getElementById("dlgTitle").textContent=t.titel;
+  document.getElementById("dlgMeta").textContent=t.wer+" · "+datumText(t.tag)+" · "+t.bezug;
+  ov.classList.add("show"); document.getElementById("dlgClose").focus();
+}
+function schliessen(){ ov.classList.remove("show"); stopTimer(); zeichne(); }
+document.getElementById("dlgClose").onclick=schliessen;
+ov.addEventListener("click",e=>{ if(e.target===ov) schliessen(); });
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape" && ov.classList.contains("show")) schliessen();
+  if(e.shiftKey && (e.key==="L"||e.key==="l")){ lehrer=!lehrer; document.body.classList.toggle("teacher",lehrer); zeichne(); }
+});
+document.getElementById("leaveTeacher").onclick=()=>{ lehrer=false; document.body.classList.remove("teacher"); zeichne(); };
+document.getElementById("resetAll").onclick=function(){
+  if(this.dataset.sure){ offen={}; speichern(); zeichne(); this.textContent="Alles zurücksetzen"; delete this.dataset.sure; }
+  else { this.dataset.sure="1"; this.textContent="Wirklich? Nochmal klicken"; }
+};
+
+function startTimer(sek){
+  stopTimer(); const bar=document.querySelector("#timerBar i"); let rest=sek;
+  document.getElementById("timerBar").style.display="block";
+  bar.style.transition="none"; bar.style.width="100%"; void bar.offsetWidth; bar.style.transition="width 1s linear";
+  timerId=setInterval(()=>{ rest--; bar.style.width=Math.max(0,rest/sek*100)+"%"; if(rest<=0) stopTimer(); },1000);
+}
+function stopTimer(){ if(timerId){clearInterval(timerId); timerId=null;} }
+
+function el(tag,cls,html){ const e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e; }
+function hinweis(txt){ const h=body.querySelector(".hint"); if(h) h.textContent=txt; }
+
+function starteSpiel(t){
+  oeffneDialog(t); body.innerHTML=""; startTimer(SPIELZEIT);
+  if(t.text) body.appendChild(el("div","text",t.text));
+  if(t.aufgabe) body.appendChild(el("p","task",t.aufgabe));
+  ({choice:spielChoice,pick:spielPick,sort:spielSort,order:spielOrder,oral:spielOral})[t.typ](t);
+}
+
+/* Fragen mit Antwortknöpfen: falsche Antworten wackeln, man darf neu probieren */
+function spielChoice(t){
+  let geloest=0;
+  t.fragen.forEach(([frage,opts,richtig])=>{
+    body.appendChild(el("div","q",frage));
+    const box=el("div","opts"); let fertig=false;
+    opts.forEach((o,i)=>{
+      const b=el("button","btn",o);
+      b.onclick=()=>{ if(fertig) return;
+        if(i===richtig){ b.classList.add("right"); fertig=true; geloest++; box.querySelectorAll(".btn").forEach(x=>x.disabled=true);
+          if(geloest===t.fragen.length) setTimeout(()=>geschafft(t),700); }
+        else { b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); }
+      };
+      box.appendChild(b);
+    });
+    body.appendChild(box);
+  });
+}
+
+/* Alle richtigen antippen, dann prüfen */
+function spielPick(t){
+  let r=0;
+  const zeigeRunde=()=>{
+    body.querySelectorAll(".pickround").forEach(x=>x.remove());
+    const R=t.runden[r], wrap=el("div","pickround");
+    wrap.appendChild(el("div","q",(t.runden.length>1?"("+(r+1)+"/"+t.runden.length+") ":"")+R.frage));
+    const box=el("div","opts");
+    R.items.forEach(([w,ok])=>{ const b=el("button","btn",w); b.dataset.ok=ok; b.onclick=()=>b.classList.toggle("sel"); box.appendChild(b); });
+    wrap.appendChild(box);
+    const row=el("div","row"), check=el("button","btn main","Prüfen ✓"); row.appendChild(check); row.appendChild(el("span","hint",""));
+    wrap.appendChild(row); body.appendChild(wrap);
+    check.onclick=()=>{
+      const btns=[...box.querySelectorAll(".btn")];
+      const fehler=btns.filter(b=>b.classList.contains("sel")!==(b.dataset.ok==="1"));
+      if(fehler.length===0){
+        btns.forEach(b=>{ b.disabled=true; if(b.dataset.ok==="1"){b.classList.remove("sel");b.classList.add("right");} });
+        check.disabled=true; hinweis(R.danach? "✓ "+R.danach : "✓ Richtig!");
+        r++; setTimeout(()=>{ r<t.runden.length ? zeigeRunde() : geschafft(t); }, R.danach?2200:900);
+      } else {
+        const falschGewaehlt=fehler.filter(b=>b.classList.contains("sel"));
+        falschGewaehlt.forEach(b=>{ b.classList.add("wrong"); setTimeout(()=>{b.classList.remove("wrong","sel")},700); });
+        hinweis(falschGewaehlt.length? "Fast! Ein paar passen nicht. Versuch's nochmal." : "Es fehlt noch etwas.");
+      }
+    };
+  };
+  zeigeRunde();
+}
+
+/* Wörter Kategorien zuordnen (Knöpfe statt Ziehen, klappt auch am Beamer/Tablet) */
+function spielSort(t){
+  body.appendChild(el("div","q","Ordne jedes Wort zu:"));
+  const zeilen=t.items.map(([w,k])=>{
+    const z=el("div","sortitem"); z.appendChild(el("b",null,w)); z.dataset.k=k;
+    t.kategorien.forEach((kat,i)=>{ const b=el("button","btn",kat); b.dataset.i=i;
+      b.onclick=()=>{ if(z.dataset.done) return; z.querySelectorAll(".btn").forEach(x=>x.classList.remove("sel")); b.classList.add("sel"); };
+      z.appendChild(b); });
+    body.appendChild(z); return z;
+  });
+  const row=el("div","row"), check=el("button","btn main","Prüfen ✓"); row.appendChild(check); row.appendChild(el("span","hint",""));
+  body.appendChild(row);
+  check.onclick=()=>{
+    let alle=true;
+    zeilen.forEach(z=>{ if(z.dataset.done) return; const s=z.querySelector(".sel");
+      if(s && s.dataset.i===z.dataset.k){ s.classList.remove("sel"); s.classList.add("right"); z.dataset.done=1; z.querySelectorAll(".btn").forEach(x=>x.disabled=true); }
+      else { alle=false; if(s){ s.classList.add("wrong"); setTimeout(()=>s.classList.remove("wrong","sel"),700);} } });
+    if(alle){ check.disabled=true; hinweis("✓ Alles richtig!"); setTimeout(()=>geschafft(t),800); }
+    else hinweis("Die grünen stimmen. Probier die anderen nochmal.");
+  };
+}
+
+/* Satz aus Wortkarten bauen */
+function spielOrder(t){
+  let s=0;
+  const runde=()=>{
+    body.querySelectorAll(".orderround").forEach(x=>x.remove());
+    const S=t.saetze[s], wrap=el("div","orderround"); let gebaut=[];
+    wrap.appendChild(el("div","q","("+(s+1)+"/"+t.saetze.length+") Tippe die Wörter in der richtigen Reihenfolge an."));
+    const ziel=el("div","built",""); wrap.appendChild(ziel);
+    const box=el("div","opts");
+    S.woerter.forEach(w=>{ const b=el("button","btn",w); b.onclick=()=>{ gebaut.push(w); b.disabled=true; ziel.textContent=gebaut.join(" "); if(gebaut.length===S.woerter.length) pruefe(); }; box.appendChild(b); });
+    wrap.appendChild(box);
+    const row=el("div","row"), neu=el("button","btn ghost","↺ Neu anfangen"); row.appendChild(neu); row.appendChild(el("span","hint",""));
+    wrap.appendChild(row); body.appendChild(wrap);
+    neu.onclick=()=>{ gebaut=[]; ziel.textContent=""; box.querySelectorAll(".btn").forEach(b=>b.disabled=false); hinweis(""); };
+    function pruefe(){
+      const satz=gebaut.join(" ").toLowerCase();
+      if(S.loesungen.some(l=>l.toLowerCase()===satz)){
+        const passend=S.loesungen.find(l=>l.toLowerCase()===satz);
+        ziel.textContent=passend; ziel.style.borderColor="var(--ok)"; hinweis("✓ Super!");
+        s++; setTimeout(()=>{ s<t.saetze.length ? runde() : geschafft(t); },1100);
+      } else { ziel.animate([{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"none"}],{duration:300}); hinweis("Hm, das klingt noch nicht richtig. Neu anfangen?"); }
+    }
+  };
+  runde();
+}
+
+/* Mündliche Aufgabe: Karte(n) zeigen, Timer, Klasse/Lehrkraft bestätigt */
+function spielOral(t){
+  let k=0;
+  const karte=el("div","oralcard",""); body.appendChild(karte);
+  const uhr=el("div","big-timer",""); body.appendChild(uhr);
+  const row=el("div","row"); const start=el("button","btn","⏱ Timer starten"); const weiter=el("button","btn main","");
+  row.appendChild(start); row.appendChild(weiter); body.appendChild(row);
+  let iv=null;
+  const zeige=()=>{ const [a,b]=t.karten[k]; karte.innerHTML=a+(b?"<small>"+b+"</small>":"");
+    weiter.textContent = k<t.karten.length-1 ? "Geschafft → nächste Karte" : "Geschafft! ✓"; };
+  start.onclick=()=>{ clearInterval(iv); let r=t.sekunden||60; uhr.textContent=r+" s";
+    iv=setInterval(()=>{ r--; uhr.textContent= r>0? r+" s" : "Zeit!"; if(r<=0) clearInterval(iv); },1000); };
+  if(!t.sekunden) start.textContent="⏱ 1-Minuten-Timer";
+  weiter.onclick=()=>{ clearInterval(iv); uhr.textContent=""; k++; if(k<t.karten.length) zeige(); else geschafft(t); };
+  zeige();
+}
+
+/* ---------- Gelöst → Überraschung ---------- */
+function geschafft(t){
+  offen[t.nr]=Date.now(); speichern(); stopTimer(); funkeln(); zeigeUeberraschung(t,true);
+}
+function zeigeUeberraschung(t,neu){
+  oeffneDialog(t); stopTimer(); document.getElementById("timerBar").style.display="none";
+  body.innerHTML=
+    '<div class="reveal"><div class="env">'+(t.finale?"🎄":"🎁")+'</div>'+
+    (neu?'<p>Geschafft, '+t.wer+'! Hinter Tür '+t.nr+' wartet:</p>':'<p>Hinter Tür '+t.nr+' war:</p>')+
+    '<div id="wahlBox"></div>'+
+    (lehrer?'<p class="after"><button class="btn ghost" id="tuerZu">Diese Tür wieder schließen</button></p>':'')+
+    '</div>';
+  const z=document.getElementById("tuerZu"); if(z) z.onclick=()=>{ delete offen[t.nr]; delete wahl[t.nr]; speichern(); schliessen(); };
+  const box=document.getElementById("wahlBox");
+  const zeigeWahl=()=>{
+    const g=gewaehlt(t);
+    if(g){
+      box.innerHTML='<div class="voucher">'+g.icon+' '+g.gutschein+'<small>'+(t.finale?'Gutschein für die ganze 8d · und für '+t.wer+' zusätzlich '+ALTERNATIVE.icon+' '+ALTERNATIVE.gutschein:'Gutschein für '+t.wer+' · Advent 2026')+'</small></div>'+
+        (lehrer&&!t.finale?'<p class="after"><button class="btn ghost" id="neuWaehlen">Wahl ändern</button></p>':'');
+      const n=document.getElementById("neuWaehlen"); if(n) n.onclick=()=>{ delete wahl[t.nr]; speichern(); zeigeWahl(); };
+    } else {
+      box.innerHTML='<p class="after" style="font-size:18px;color:var(--ink)">Du darfst wählen:</p>'+
+        '<div class="opts" style="justify-content:center;align-items:stretch">'+
+        '<button class="btn voucher wahl" data-w="haupt" style="margin:0;max-width:340px">'+t.icon+' '+t.gutschein+'</button>'+
+        '<span style="align-self:center;font-style:italic;color:var(--muted)">oder</span>'+
+        '<button class="btn voucher wahl" data-w="alt" style="margin:0;max-width:240px">'+ALTERNATIVE.icon+' '+ALTERNATIVE.gutschein+'</button></div>';
+      box.querySelectorAll(".wahl").forEach(b=>b.onclick=()=>{ wahl[t.nr]=b.dataset.w; speichern(); zeigeWahl(); });
+    }
+  };
+  zeigeWahl();
+}
+function funkeln(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const zeichen=["✨","⭐","❄","🌟","✦"];
+  for(let i=0;i<26;i++){
+    const s=el("span","spark",zeichen[i%zeichen.length]);
+    s.style.left=(window.innerWidth/2)+"px"; s.style.top=(window.innerHeight/2)+"px";
+    const w=Math.random()*Math.PI*2, d=120+Math.random()*260;
+    s.style.setProperty("--dx",Math.cos(w)*d+"px"); s.style.setProperty("--dy",Math.sin(w)*d+"px");
+    document.body.appendChild(s); setTimeout(()=>s.remove(),1500);
+  }
+}
+
+zeichne();
+</script>
+</body>
+</html>
